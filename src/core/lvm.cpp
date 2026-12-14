@@ -153,7 +153,9 @@ std::vector<LogicalVolume> detectLogicalVolumes() {
         // /dev/mapper/<vg>-<lv> encodes the VG and LV names
         size_t dash = name.find('-');
         if (dash != std::string::npos) {
-            lv.vg_name = name.substr(0, dash);
+            std::string vg_prefix = name;
+            vg_prefix.resize(dash);
+            lv.vg_name = vg_prefix;
         }
         lv.active = true;
 
