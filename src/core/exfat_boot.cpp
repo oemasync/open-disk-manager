@@ -168,9 +168,8 @@ Result createExFATAllocationBitmap(std::shared_ptr<DiskIO> disk, uint64_t start_
     // Mark any additional clusters used by bitmap
     for (uint32_t cluster = 5; cluster < 5 + bitmap_sectors / layout.sectors_per_cluster; cluster++) {
         uint64_t byte_idx = cluster / 8;
-        uint64_t bit_idx = cluster % 8;
         if (byte_idx < bitmap_bytes) {
-            bitmap[byte_idx] |= (1 << bit_idx);
+            bitmap[byte_idx] |= (1 << (cluster % 8));
         }
     }
     

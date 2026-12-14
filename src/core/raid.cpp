@@ -158,14 +158,10 @@ std::vector<RaidArray> detectRaidArrays() {
             std::string array_name;
             if (scanForMDSuperblock(dev, array_name)) {
                 // Skip if /proc/mdstat already reported this array
-                bool known = false;
-                for (const auto& a : arrays) {
-                    if (a.components.empty()) continue;
-                    for (const auto& c : a.components) {
-                        if (c.device_path == dev) { known = true; break; }
-                    }
-                    if (known) break;
-                }
+                bool known = std::any_of(arrays.begin(), arrays.end(), [&](const RaidArray& a) {
+                    return std::any_of(a.components.begin(), a.components.end(),
+                        [&](const RaidComponent& c) { return c.device_path == dev; });
+                });
                 if (!known) {
                     RaidArray arr;
                     arr.name = array_name.empty() ? "(unassigned)" : array_name;
@@ -185,34 +181,33 @@ std::vector<RaidArray> detectRaidArrays() {
 }
 
 Result getRaidArrayInfo(const std::string& device_path, RaidArray& array) {
-    for (const auto& a : detectRaidArrays()) {
-        if (a.device_path == device_path || ("/dev/" + a.name) == device_path) {
-            array = a;
-            return Result::ok();
-        }
+    auto arrays = detectRaidArrays();  // (may be empty on unsupported platforms)
+    auto found = std::find_if(arrays.begin(), arrays.end(), [&](const RaidArray& a) {
+        return a.device_path == device_path || ("/dev/" + a.name) == device_path;
+    });
+    if (found != arrays.end()) {
+        array = *found;
+        return Result::ok();
     }
     return Result::error("No RAID array found at " + device_path);
 }
 
 bool isRaidMember(const std::string& device_path) {
-    for (const auto& a : detectRaidArrays()) {
-        for (const auto& c : a.components) {
-            if (c.device_path == device_path) return true;
-        }
-    }
-    return false;
+    auto arrays = detectRaidArrays();  // (may be empty on unsupported platforms)
+    return std::any_of(arrays.begin(), arrays.end(), [&](const RaidArray& a) {
+        return std::any_of(a.components.begin(), a.components.end(),
+            [&](const RaidComponent& c) { return c.device_path == device_path; });
+    });
 }
 
 std::vector<RaidArray> getRaidArraysForDevice(const std::string& device_path) {
     std::vector<RaidArray> result;
-    for (const auto& a : detectRaidArrays()) {
-        for (const auto& c : a.components) {
-            if (c.device_path == device_path) {
-                result.push_back(a);
-                break;
-            }
-        }
-    }
+    auto arrays = detectRaidArrays();  // (may be empty on unsupported platforms)
+    std::copy_if(arrays.begin(), arrays.end(), std::back_inserter(result),
+        [&](const RaidArray& a) {
+            return std::any_of(a.components.begin(), a.components.end(),
+                [&](const RaidComponent& c) { return c.device_path == device_path; });
+        });
     return result;
 }
 
@@ -287,11 +282,13 @@ Result resyncRaidArray(const std::string& name) {
 }
 
 Result checkRaidStatus(const std::string& name, RaidStatus& status) {
-    for (const auto& a : detectRaidArrays()) {
-        if (a.name == name || ("/dev/" + a.name) == name) {
-            status = a.status;
-            return Result::ok();
-        }
+    auto arrays = detectRaidArrays();  // (may be empty on unsupported platforms)
+    auto found = std::find_if(arrays.begin(), arrays.end(), [&](const RaidArray& a) {
+        return a.name == name || ("/dev/" + a.name) == name;
+    });
+    if (found != arrays.end()) {
+        status = found->status;
+        return Result::ok();
     }
     return Result::error("Array not found: " + name);
 }

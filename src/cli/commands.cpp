@@ -5,6 +5,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <iomanip>
+#include <climits>
 #include <memory>
 #include <sstream>
 #include "opm/partition_table.hpp"
@@ -891,10 +892,10 @@ int cmdAlign(const std::vector<std::string>& args) {
         // Move each unaligned partition right to the next 1MiB boundary.
         // Process in descending start order so later partitions don't collide
         // with the ones being moved.
-        auto parts = table->getPartitions();
+        auto partitions_in_table = table->getPartitions();
         std::vector<size_t> unaligned;
-        for (size_t i = 0; i < parts.size(); i++) {
-            if (!parts[i].isAligned()) unaligned.push_back(i);
+        for (size_t i = 0; i < partitions_in_table.size(); i++) {
+            if (!partitions_in_table[i].isAligned()) unaligned.push_back(i);
         }
         int fixed_count = 0;
         for (size_t idx : unaligned) {
@@ -1287,15 +1288,17 @@ int cmdUndelete(const std::vector<std::string>& args) {
         return 1;
     }
     int restore_index = -1;
+    uint64_t restore_index_arg = 0;
     char name_char = '_';
     std::string export_dir;
     for (size_t i = 2; i < args.size(); i++) {
         if (args[i] == "--restore" && i + 1 < args.size()) {
-            if (!parseU64(args[i + 1], (uint64_t&)restore_index)) {
+            if (!parseU64(args[i + 1], restore_index_arg) || restore_index_arg == 0 ||
+                restore_index_arg > static_cast<uint64_t>(INT_MAX) + 1ULL) {
                 std::cerr << "Error: invalid restore index\n";
                 return 1;
             }
-            restore_index = static_cast<int>(restore_index) - 1;  // 0-based
+            restore_index = static_cast<int>(restore_index_arg) - 1;  // 0-based
         } else if (args[i] == "--name-char" && i + 1 < args.size()) {
             name_char = args[i + 1].empty() ? '_' : args[i + 1][0];
         } else if (args[i] == "--export" && i + 1 < args.size()) {
@@ -1383,7 +1386,7 @@ int cmdUndelete(const std::vector<std::string>& args) {
                      "to recover a file.\n";
         return 0;
     }
-    if (restore_index >= static_cast<int>(files.size()) || restore_index < 0) {
+    if (restore_index >= static_cast<int>(files.size())) {
         std::cerr << "Error: restore index out of range\n";
         return 1;
     }
@@ -1595,8 +1598,8 @@ int cmdWipe(const std::vector<std::string>& args) {
         i += 2;
     }
     uint64_t start = 0, count = 0;
-    if (i < args.size()) { if (!parseU64(args[i], start)) { std::cerr << "Error: bad start sector\n"; return 1; } i++; }
-    if (i < args.size()) { if (!parseU64(args[i], count)) { std::cerr << "Error: bad size\n"; return 1; } i++; }
+    if (i < args.size()) { if (!parseU64(args[i], start)) { std::cerr << "Error: bad start sector\n"; return 1; } }
+    if (i + 1 < args.size()) { if (!parseU64(args[i + 1], count)) { std::cerr << "Error: bad size\n"; return 1; } }
 
     auto disk = DiskIO::openReadWrite(dev);
     if (!disk || !disk->isOpen()) { std::cerr << "Error: cannot open " << dev << "\n"; return 1; }
@@ -1620,8 +1623,8 @@ int cmdTrim(const std::vector<std::string>& args) {
     }
     uint64_t start = 0, count = 0;
     size_t i = 1;
-    if (i < args.size()) { if (!parseU64(args[i], start)) { std::cerr << "Error: bad start\n"; return 1; } i++; }
-    if (i < args.size()) { if (!parseU64(args[i], count)) { std::cerr << "Error: bad count\n"; return 1; } i++; }
+    if (i < args.size()) { if (!parseU64(args[i], start)) { std::cerr << "Error: bad start\n"; return 1; } }
+    if (i + 1 < args.size()) { if (!parseU64(args[i + 1], count)) { std::cerr << "Error: bad count\n"; return 1; } }
     auto disk = DiskIO::openReadWrite(args[0]);
     if (!disk || !disk->isOpen()) { std::cerr << "Error: cannot open " << args[0] << "\n"; return 1; }
     if (!disk->supportsTRIM()) {
@@ -1699,7 +1702,7 @@ int cmdSmart(const std::vector<std::string>& args) {
             fw[i * 2] = static_cast<char>(w & 0xFF);
             fw[i * 2 + 1] = static_cast<char>(w >> 8);
         }
-        auto trim = [](char* s) { while (*s && *s == ' ') s++; };
+        auto trim = [](char* s) { while (*s == ' ') s++; };
         char* mp = model; trim(mp);
         char* sp = serial; trim(sp);
         char* fp = fw; trim(fp);

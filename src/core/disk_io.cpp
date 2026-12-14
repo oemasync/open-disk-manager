@@ -102,10 +102,8 @@ Result DiskIO::openDevice() {
     }
 
     struct stat st;
-    bool block_device = false;
-    if (fstat(plain_fd, &st) == 0 && S_ISBLK(st.st_mode)) {
-        block_device = true;
-    }
+    const bool block_device = fstat(plain_fd, &st) == 0 && S_ISBLK(st.st_mode);
+    (void)block_device;
 
 #if defined(__linux__) && defined(O_DIRECT)
     if (block_device) {

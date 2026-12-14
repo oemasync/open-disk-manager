@@ -3,6 +3,7 @@
 #include "opm/disk_io.hpp"
 #include "opm/utils.hpp"
 #include "opm/exceptions.hpp"
+#include <algorithm>
 #include <sstream>
 
 namespace opm {
@@ -33,13 +34,15 @@ Result CreatePartitionOp::validate(PartitionTable& table) const {
     
     // Check for overlaps with existing partitions
     uint64_t end_sector = start_sector_ + size_sectors_ - 1;
-    for (const auto& part : table.getPartitions()) {
-        if ((start_sector_ >= part.startSector() && start_sector_ <= part.endSector()) ||
-            (end_sector >= part.startSector() && end_sector <= part.endSector()) ||
-            (start_sector_ < part.startSector() && end_sector > part.endSector())) {
-            return Result::error("Partition overlaps with existing partition " + 
-                               std::to_string(part.number()));
-        }
+    auto parts = table.getPartitions();
+    auto overlap = std::find_if(parts.begin(), parts.end(), [&](const Partition& part) {
+        return (start_sector_ >= part.startSector() && start_sector_ <= part.endSector()) ||
+               (end_sector >= part.startSector() && end_sector <= part.endSector()) ||
+               (start_sector_ < part.startSector() && end_sector > part.endSector());
+    });
+    if (overlap != parts.end()) {
+        return Result::error("Partition overlaps with existing partition " + 
+                           std::to_string(overlap->number()));
     }
     
     // Check if size is reasonable

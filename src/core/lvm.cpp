@@ -114,7 +114,7 @@ std::vector<VolumeGroup> detectVolumeGroups() {
     // Build VG info from the detected PVs. Full VG metadata (extents, LVs)
     // lives in the text metadata area; the PV label gives us the name and
     // membership, which covers the roadmap's "detect/read/display" scope.
-    for (const auto& pv : detectPhysicalVolumes()) {
+    for (const auto& pv : detectPhysicalVolumes()) {  // (may be empty on unsupported platforms)
         if (pv.vg_name.empty()) continue;
 
         auto it = std::find_if(vgs.begin(), vgs.end(),

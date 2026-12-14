@@ -1,4 +1,5 @@
 #include "opm/schedule.hpp"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -23,11 +24,11 @@ bool validField(const std::string& f, int lo, int hi, bool allow_step) {
     if (allow_step && isStep(f)) {
         std::string step = f.substr(2);
         if (step.empty()) return false;
-        for (char c : step) if (c < '0' || c > '9') return false;
+        if (std::any_of(step.begin(), step.end(), [](char c) { return c < '0' || c > '9'; })) return false;
         return true;
     }
     if (f.empty()) return false;
-    for (char c : f) if (c < '0' || c > '9') return false;
+    if (std::any_of(f.begin(), f.end(), [](char c) { return c < '0' || c > '9'; })) return false;
     long v = std::strtol(f.c_str(), nullptr, 10);
     return v >= lo && v <= hi;
 }
@@ -81,12 +82,12 @@ std::string ScheduleEntry::describe() const {
 
 bool ScheduleEntry::valid(std::string& err) const {
     if (name.empty()) { err = "schedule name is empty"; return false; }
-    for (char c : name) {
-        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-              (c >= '0' && c <= '9') || c == '_' || c == '-')) {
-            err = "schedule name may only contain [a-zA-Z0-9_-]";
-            return false;
-        }
+    if (std::any_of(name.begin(), name.end(), [](char c) {
+            return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                     (c >= '0' && c <= '9') || c == '_' || c == '-');
+        })) {
+        err = "schedule name may only contain [a-zA-Z0-9_-]";
+        return false;
     }
     if (command.empty()) { err = "schedule command is empty"; return false; }
     if (!validField(minute, 0, 59, true)) { err = "invalid minute field"; return false; }
@@ -145,7 +146,6 @@ static bool readRegistry(const std::string& path, std::vector<ScheduleEntry>& ou
     while (std::getline(f, line)) {
         if (line.empty() || line[0] == '#') continue;
         ScheduleEntry e;
-        std::string cmd;
         // Parse exactly 6 '|' separators; a '\|' inside the command is literal.
         std::vector<std::string> fields;
         std::string cur;
@@ -173,11 +173,10 @@ Result scheduleAdd(const ScheduleEntry& entry, const std::string& registry) {
     std::string path = registry.empty() ? scheduleRegistryPath() : registry;
     std::vector<ScheduleEntry> entries;
     Result r;
-    if (!readRegistry(path, entries, r)) return r;
-    for (const auto& e : entries) {
-        if (e.name == entry.name) {
-            return Result::error("schedule '" + entry.name + "' already exists (remove it first)");
-        }
+    readRegistry(path, entries, r);
+    if (std::any_of(entries.begin(), entries.end(),
+            [&](const ScheduleEntry& e) { return e.name == entry.name; })) {
+        return Result::error("schedule '" + entry.name + "' already exists (remove it first)");
     }
     entries.push_back(entry);
     if (!writeRegistry(path, entries, r)) return r;
@@ -187,7 +186,7 @@ Result scheduleAdd(const ScheduleEntry& entry, const std::string& registry) {
 Result scheduleList(std::vector<ScheduleEntry>& out, const std::string& registry) {
     std::string path = registry.empty() ? scheduleRegistryPath() : registry;
     Result r;
-    if (!readRegistry(path, out, r)) return r;
+    readRegistry(path, out, r);
     return Result::ok();
 }
 
@@ -195,13 +194,12 @@ Result scheduleRemove(const std::string& name, const std::string& registry) {
     std::string path = registry.empty() ? scheduleRegistryPath() : registry;
     std::vector<ScheduleEntry> entries;
     Result r;
-    if (!readRegistry(path, entries, r)) return r;
-    bool found = false;
+    readRegistry(path, entries, r);
+    bool found = std::any_of(entries.begin(), entries.end(),
+        [&](const ScheduleEntry& e) { return e.name == name; });
     std::vector<ScheduleEntry> keep;
-    for (const auto& e : entries) {
-        if (e.name == name) { found = true; continue; }
-        keep.push_back(e);
-    }
+    std::copy_if(entries.begin(), entries.end(), std::back_inserter(keep),
+        [&](const ScheduleEntry& e) { return e.name != name; });
     if (!found) return Result::error("schedule '" + name + "' not found");
     if (!writeRegistry(path, keep, r)) return r;
     return Result::ok();
@@ -210,11 +208,12 @@ Result scheduleRemove(const std::string& name, const std::string& registry) {
 bool scheduleFind(const std::string& name, ScheduleEntry& out, const std::string& registry) {
     std::vector<ScheduleEntry> entries;
     Result r;
-    if (!readRegistry(registry.empty() ? scheduleRegistryPath() : registry, entries, r)) return false;
-    for (const auto& e : entries) {
-        if (e.name == name) { out = e; return true; }
-    }
-    return false;
+    readRegistry(registry.empty() ? scheduleRegistryPath() : registry, entries, r);
+    auto found = std::find_if(entries.begin(), entries.end(),
+        [&](const ScheduleEntry& e) { return e.name == name; });
+    if (found == entries.end()) return false;
+    out = *found;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

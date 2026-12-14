@@ -162,7 +162,7 @@ Result clonePartition(std::shared_ptr<DiskIO> source, uint64_t source_start, uin
     // Calculate sizes in bytes
     uint64_t sector_size = source->sectorSize();
     uint64_t source_bytes = source_size * sector_size;
-    uint64_t target_bytes = source_size * sector_size; // Same size
+    uint64_t target_bytes = source_bytes; // Same size
     
     // Check if target has enough space
     uint64_t target_capacity = target->size();
@@ -291,10 +291,9 @@ Result secureErase(std::shared_ptr<DiskIO> disk, uint64_t start_sector, uint64_t
     int passes = getErasePasses(options.method);
     
     std::vector<uint8_t> buffer(options.buffer_size);
-    uint64_t bytes_done;
-    
+
     for (int pass = 0; pass < passes; ++pass) {
-        bytes_done = 0;
+        uint64_t bytes_done = 0;
         uint64_t start_offset = start_sector * sector_size;
         
         while (bytes_done < total_bytes) {

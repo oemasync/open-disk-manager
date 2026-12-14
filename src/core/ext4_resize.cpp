@@ -174,9 +174,8 @@ Result createGroupBitmaps(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     uint32_t used_blocks = 5 + calculateInodeTableSize(layout);
     for (uint32_t i = 0; i < used_blocks && i < layout.blocks_per_group; i++) {
         uint32_t byte_idx = i / 8;
-        uint32_t bit_idx = i % 8;
         if (byte_idx < layout.block_size) {
-            bitmap[byte_idx] |= (1 << bit_idx);
+            bitmap[byte_idx] |= (1 << (i % 8));
         }
     }
     

@@ -255,7 +255,7 @@ Result checkRootInode(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     }
     
     // Check extent magic
-    EXT4ExtentHeader* eh = reinterpret_cast<EXT4ExtentHeader*>(inode.i_block_union.i_block);
+    const auto* eh = reinterpret_cast<const EXT4ExtentHeader*>(inode.i_block_union.i_block);
     if (eh->eh_magic != EXT4_EXTENT_MAGIC) {
         errors->push_back("Root inode extent header has invalid magic");
     }

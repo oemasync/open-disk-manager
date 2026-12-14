@@ -1,5 +1,6 @@
 #include "opm/platform.hpp"
 #include "opm/utils.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -42,7 +43,8 @@ bool isUnixLike() { return isLinux() || isMacOS(); }
 std::string PlatformPath::toNative(const std::string& path) {
 #ifdef _WIN32
     std::string result = path;
-    for (auto& c : result) { if (c == '/') c = '\\'; }
+    std::replace_if(result.begin(), result.end(),
+                    [](char c) { return c == '/'; }, '\\');
     return result;
 #else
     return path;
@@ -52,7 +54,8 @@ std::string PlatformPath::toNative(const std::string& path) {
 std::string PlatformPath::fromNative(const std::string& path) {
 #ifdef _WIN32
     std::string result = path;
-    for (auto& c : result) { if (c == '\\') c = '/'; }
+    std::replace_if(result.begin(), result.end(),
+                    [](char c) { return c == '\\'; }, '/');
     return result;
 #else
     return path;

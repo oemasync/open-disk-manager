@@ -83,11 +83,11 @@ bool findISOTool(std::string& tool) {
         "/usr/local/bin/xorriso", "/usr/local/bin/genisoimage", "/usr/local/bin/mkisofs",
         "/bin/mkisofs"
     };
-    for (const auto& c : candidates) {
-        if (std::filesystem::exists(c)) {
-            tool = c;
-            return true;
-        }
+    auto found = std::find_if(candidates.begin(), candidates.end(),
+        [](const std::string& c) { return std::filesystem::exists(c); });
+    if (found != candidates.end()) {
+        tool = *found;
+        return true;
     }
     // Fall back to PATH lookup
     std::string path_env = std::getenv("PATH") ? std::getenv("PATH") : "";

@@ -115,9 +115,8 @@ Result resizeNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         
         for (uint64_t i = 0; i < used_clusters && i < new_layout.total_clusters; i++) {
             uint64_t byte_idx = i / 8;
-            uint64_t bit_idx = i % 8;
             if (byte_idx < new_bitmap_size) {
-                new_bitmap[byte_idx] |= (1 << bit_idx);
+                new_bitmap[byte_idx] |= (1 << (i % 8));
             }
         }
         

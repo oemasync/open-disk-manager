@@ -171,9 +171,8 @@ Result createBlockBitmaps(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         
         for (uint32_t i = 0; i < used_blocks && i < layout.blocks_per_group; i++) {
             uint32_t byte_idx = i / 8;
-            uint32_t bit_idx = i % 8;
             if (byte_idx < layout.block_size) {
-                bitmap[byte_idx] |= (1 << bit_idx);
+                bitmap[byte_idx] |= (1 << (i % 8));
             }
         }
         
@@ -208,9 +207,8 @@ Result createInodeBitmaps(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         // Inode 1-10 are reserved
         for (uint32_t i = 0; i < 10 && i < layout.inodes_per_group; i++) {
             uint32_t byte_idx = i / 8;
-            uint32_t bit_idx = i % 8;
             if (byte_idx < layout.block_size) {
-                bitmap[byte_idx] |= (1 << bit_idx);
+                bitmap[byte_idx] |= (1 << (i % 8));
             }
         }
         
