@@ -527,8 +527,8 @@ std::vector<DeviceInfo> DeviceEnumerator::enumerateDevices() {
             
             std::string name = entry->d_name;
             // Filter to block devices (sdX, nvmeX, vdX, etc.)
-            if (name.find("sd") == 0 || name.find("nvme") == 0 || 
-                name.find("vd") == 0 || name.find("hd") == 0) {
+            if (utils::startsWith(name, "sd") || utils::startsWith(name, "nvme") || 
+                utils::startsWith(name, "vd") || utils::startsWith(name, "hd")) {
                 
                 std::string path = "/dev/" + name;
                 if (isValidDevice(path)) {

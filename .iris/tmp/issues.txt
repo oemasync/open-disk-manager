@@ -1,0 +1,121 @@
+== bugs ==
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=76 sev=MINOR :: Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead.
+ANr0RPASoeD0BJJoCqOc:src/core/boot.cpp line=74 sev=MINOR :: Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead.
+ANr0RPASoeD0BJJoCqOc:src/core/boot.cpp line=900 sev=MINOR :: Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead.
+ANr0RPASoeD0BJJoCqOc:src/core/boot.cpp line=941 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/boot.cpp line=942 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=317 sev=MINOR :: Shifting a negative value is technically undefined behaviour
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=894 sev=MINOR :: Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead.
+ANr0RPASoeD0BJJoCqOc:src/core/disk_io.cpp line=530 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/disk_io.cpp line=531 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/lvm.cpp line=57 sev=MINOR :: Ineffective call of function 'substr' because a prefix of the string is assigned to itself. Use resize() or pop_back() instead.
+ANr0RPASoeD0BJJoCqOc:src/core/lvm.cpp line=71 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/lvm.cpp line=72 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/platform.cpp line=104 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/platform.cpp line=118 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=110 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=152 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=153 sev=MINOR :: Inefficient usage of string::find() in condition; string::starts_with() could be faster.
+== codeSmells ==
+ANr0RPASoeD0BJJoCqOc:Dockerfile line=13 sev=MINOR :: Sort these package names alphanumerically.
+ANr0RPASoeD0BJJoCqOc:Dockerfile line=32 sev=MINOR :: Sort these package names alphanumerically.
+ANr0RPASoeD0BJJoCqOc:src/cli/cli_common.hpp line=20 sev=MINOR :: Consider using std::copy_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=583 sev=MINOR :: Unused variable: err
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=647 sev=MINOR :: Unused variable: err
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=894 sev=MINOR :: Local variable 'parts' shadows outer variable
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=1294 sev=MINOR :: C-style reference casting
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=1386 sev=MINOR :: Condition 'restore_index<0' is always false
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=1599 sev=MINOR :: Variable 'i' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=1624 sev=MINOR :: Variable 'i' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/cli/commands.cpp line=1702 sev=MINOR :: Redundant condition: The condition '*s' is redundant since '*s == ' '' is sufficient.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=422 sev=MINOR :: The scope of the variable 'base_bitmap' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=489 sev=MINOR :: The scope of the variable 'table' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=652 sev=MINOR :: The scope of the variable 'cutoff' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=689 sev=MINOR :: Consider using std::count_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=846 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/backup.cpp line=859 sev=MINOR :: Consider using std::count_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/boot.cpp line=87 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/clone.cpp line=164 sev=MINOR :: Same expression used in consecutive assignments of 'source_bytes' and 'target_bytes'.
+ANr0RPASoeD0BJJoCqOc:src/core/clone.cpp line=294 sev=MINOR :: The scope of the variable 'bytes_done' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/conversion.cpp line=106 sev=MINOR :: Variable 'msg' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/conversion.cpp line=109 sev=MINOR :: Variable 'msg' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/conversion.cpp line=127 sev=MINOR :: Consider using std::count_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=201 sev=MINOR :: Variable 'dir' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=374 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=696 sev=MINOR :: Consider using std::count_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=718 sev=MINOR :: Condition 'per_buf<1' is always false
+ANr0RPASoeD0BJJoCqOc:src/core/convert_fs.cpp line=891 sev=MINOR :: Variable 'vi' can be declared as const array
+ANr0RPASoeD0BJJoCqOc:src/core/disk_io.cpp line=105 sev=MINOR :: The scope of the variable 'block_device' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/disk_io.cpp line=105 sev=MINOR :: Variable 'block_device' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/disk_io.cpp line=107 sev=MINOR :: Variable 'block_device' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/encryption.cpp line=84 sev=MINOR :: The scope of the variable 'active_slots' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/exfat_boot.cpp line=171 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/exfat_check.cpp line=154 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ext4_boot.cpp line=174 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ext4_boot.cpp line=211 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ext4_check.cpp line=258 sev=MINOR :: Variable 'eh' can be declared as pointer to const
+ANr0RPASoeD0BJJoCqOc:src/core/ext4_resize.cpp line=177 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/fat32_impl.cpp line=183 sev=MINOR :: Local variable 'data_sectors' shadows outer variable
+ANr0RPASoeD0BJJoCqOc:src/core/gpt.cpp line=336 sev=MINOR :: Consider using std::all_of or std::none_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/gpt.cpp line=402 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/lvm.cpp line=116 sev=MINOR :: Iterating over container 'detectPhysicalVolumes()' that is always empty.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=65 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=140 sev=MINOR :: struct member 'PathSegment::cluster' is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=140 sev=MINOR :: struct member 'PathSegment::name' is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=147 sev=MINOR :: Unused variable: visited
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=163 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=254 sev=MINOR :: The scope of the variable 'abs' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/merge.cpp line=305 sev=MINOR :: Variable 'combined_start' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_boot.cpp line=256 sev=MINOR :: Variable 'log_clusters' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_check.cpp line=43 sev=MINOR :: The scope of the variable 'prev' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_check.cpp line=43 sev=MINOR :: Variable 'prev' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_check.cpp line=503 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_resize.cpp line=118 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=198 sev=MINOR :: The scope of the variable 'bit_idx' can be reduced.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=316 sev=MINOR :: Variable 'r' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=316 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=352 sev=MINOR :: Variable 'r' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=352 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=388 sev=MINOR :: Variable 'r' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=413 sev=MINOR :: Variable 'r' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/ntfs_undelete.cpp line=484 sev=MINOR :: Variable 'r' can be declared as reference to const
+ANr0RPASoeD0BJJoCqOc:src/core/operation.cpp line=39 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/platform.cpp line=44 sev=MINOR :: Consider using std::replace_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/platform.cpp line=54 sev=MINOR :: Consider using std::replace_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=164 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=187 sev=MINOR :: Iterating over container 'detectRaidArrays()' that is always empty.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=188 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=197 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=197 sev=MINOR :: Iterating over container 'detectRaidArrays()' that is always empty.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=198 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=207 sev=MINOR :: Iterating over container 'detectRaidArrays()' that is always empty.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=209 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=289 sev=MINOR :: Iterating over container 'detectRaidArrays()' that is always empty.
+ANr0RPASoeD0BJJoCqOc:src/core/raid.cpp line=290 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=26 sev=MINOR :: Consider using std::all_of or std::none_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=30 sev=MINOR :: Consider using std::all_of or std::none_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=86 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=148 sev=MINOR :: Unused variable: cmd
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=176 sev=MINOR :: Condition '!readRegistry(path,entries,r)' is always false
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=178 sev=MINOR :: Consider using std::any_of algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=190 sev=MINOR :: Condition '!readRegistry(path,out,r)' is always false
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=198 sev=MINOR :: Condition '!readRegistry(path,entries,r)' is always false
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=213 sev=MINOR :: Condition '!readRegistry(registry.empty()?scheduleRegistryPath():registry,entries,r)' is always false
+ANr0RPASoeD0BJJoCqOc:src/core/schedule.cpp line=215 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/security_tools.cpp line=82 sev=MINOR :: Consider using std::find_if algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/core/security_tools.cpp line=284 sev=MINOR :: Local variable 'line' shadows outer variable
+ANr0RPASoeD0BJJoCqOc:src/core/swap.cpp line=113 sev=MINOR :: Condition 'page.size()>=4086+10' is always true
+ANr0RPASoeD0BJJoCqOc:src/core/tar.cpp line=189 sev=MINOR :: Unused variable: prefix
+ANr0RPASoeD0BJJoCqOc:src/core/tar.cpp line=209 sev=MINOR :: Variable 'de' can be declared as pointer to const
+ANr0RPASoeD0BJJoCqOc:src/core/tar.cpp line=309 sev=MINOR :: Variable 'zeros' can be declared as const array
+ANr0RPASoeD0BJJoCqOc:src/core/tar.cpp line=349 sev=MINOR :: Variable 'zeros' can be declared as const array
+ANr0RPASoeD0BJJoCqOc:src/core/undelete.cpp line=105 sev=MINOR :: Condition '!chain_done' is always true
+ANr0RPASoeD0BJJoCqOc:src/core/undelete.cpp line=179 sev=MINOR :: Variable 'max_cluster' is assigned a value that is never used.
+ANr0RPASoeD0BJJoCqOc:src/gui/operation_panel_widget.cpp line=72 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/gui/operation_panel_widget.cpp line=86 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/gui/partition_view_widget.cpp line=54 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/gui/partition_view_widget.cpp line=102 sev=MINOR :: Consider using std::accumulate algorithm instead of a raw loop.
+ANr0RPASoeD0BJJoCqOc:src/gui/partition_view_widget.cpp line=117 sev=MINOR :: Local variable 'partitionDoubleClicked' shadows outer function
+== vulnerabilities ==
+ANr0RPASoeD0BJJoCqOc line=None sev=MAJOR :: Detected a dynamic value being used with urllib. urllib supports 'file://' schemes, so a dynamic value controlled by a malicious actor may allow them to read arbitrary files. Audit uses of urllib calls to ensure user data cannot control the URLs, or consider using the 'requests' library instead.
+ANr0RPASoeD0BJJoCqOc line=None sev=CRITICAL :: By not specifying a USER, a program in the container may run as 'root'. This is a security hazard. If an attacker can control a process running as root, they may have control over the container. Ensure that the last USER in a Dockerfile is a USER other than 'root'.

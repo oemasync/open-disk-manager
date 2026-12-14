@@ -1,5 +1,6 @@
 #include "opm/raid.hpp"
 #include "opm/disk_io.hpp"
+#include "opm/utils.hpp"
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -107,7 +108,7 @@ std::vector<RaidArray> detectRaidArrays() {
                 current.status = RaidStatus::Active;
             }
             ss >> word;  // raid level
-            if (word.find("raid") == 0) {
+            if (utils::startsWith(word, "raid")) {
                 current.level = raidLevelFromName(word.substr(4));
             } else {
                 current.level = raidLevelFromName(word);
@@ -116,9 +117,9 @@ std::vector<RaidArray> detectRaidArrays() {
             std::vector<std::string> comps;
             while (ss >> word) comps.push_back(word);
             for (const auto& c : comps) {
-                if (c.find("/dev/") == 0 || c.find("sd") == 0 ||
-                    c.find("hd") == 0 || c.find("nvme") == 0 ||
-                    c.find("vd") == 0) {
+                if (utils::startsWith(c, "/dev/") || utils::startsWith(c, "sd") ||
+                    utils::startsWith(c, "hd") || utils::startsWith(c, "nvme") ||
+                    utils::startsWith(c, "vd")) {
                     RaidComponent comp;
                     comp.device_path = c;
                     comp.is_active = true;
@@ -149,8 +150,8 @@ std::vector<RaidArray> detectRaidArrays() {
     if (std::filesystem::exists(sys_block)) {
         for (const auto& entry : std::filesystem::directory_iterator(sys_block)) {
             std::string name = entry.path().filename().string();
-            if (name.find("loop") == 0 || name.find("ram") == 0 ||
-                name.find("dm-") == 0 || name.find("md") == 0) {
+            if (utils::startsWith(name, "loop") || utils::startsWith(name, "ram") ||
+                utils::startsWith(name, "dm-") || utils::startsWith(name, "md")) {
                 continue;
             }
             std::string dev = "/dev/" + name;

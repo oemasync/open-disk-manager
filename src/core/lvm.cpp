@@ -1,5 +1,6 @@
 #include "opm/lvm.hpp"
 #include "opm/disk_io.hpp"
+#include "opm/utils.hpp"
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -54,7 +55,7 @@ bool scanForPVLabel(const std::string& path, std::string& pv_uuid,
         // A PV header starts with version 0x00020001 on LE; the vg name is
         // only valid when non-NUL.
         size_t nul = vg_name.find('\0');
-        if (nul != std::string::npos) vg_name = vg_name.substr(0, nul);
+        if (nul != std::string::npos) vg_name.resize(nul);
         while (!vg_name.empty() && vg_name.back() == ' ') vg_name.pop_back();
         return true;
     }
@@ -68,8 +69,8 @@ std::vector<std::string> scanBlockDevices() {
     if (!std::filesystem::exists(sys_block)) return devices;
     for (const auto& entry : std::filesystem::directory_iterator(sys_block)) {
         std::string name = entry.path().filename().string();
-        if (name.find("loop") == 0 || name.find("ram") == 0 ||
-            name.find("dm-") == 0 || name.find("md") == 0) {
+        if (utils::startsWith(name, "loop") || utils::startsWith(name, "ram") ||
+            utils::startsWith(name, "dm-") || utils::startsWith(name, "md")) {
             continue;
         }
         devices.push_back("/dev/" + name);

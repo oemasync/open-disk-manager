@@ -73,7 +73,7 @@ bool parseSize(const std::string& s, uint64_t& out) {
         case 'b': case 'B': suffix = last; break;  // explicit bytes
         default: break;
     }
-    if (suffix) num = num.substr(0, num.size() - 1);
+    if (suffix) num.pop_back();
     uint64_t value = 0;
     if (!parseU64(num, value)) return false;
     out = value * mult;

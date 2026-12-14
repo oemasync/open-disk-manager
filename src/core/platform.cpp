@@ -1,4 +1,5 @@
 #include "opm/platform.hpp"
+#include "opm/utils.hpp"
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -101,7 +102,7 @@ Result getSystemInfo(SystemInfo& info) {
     if (meminfo.is_open()) {
         std::string line;
         while (std::getline(meminfo, line)) {
-            if (line.find("MemTotal:") == 0) {
+            if (utils::startsWith(line, "MemTotal:")) {
                 std::istringstream iss(line);
                 std::string label; uint64_t value; std::string unit;
                 iss >> label >> value >> unit;
@@ -115,7 +116,7 @@ Result getSystemInfo(SystemInfo& info) {
         std::string line;
         info.cpu_count = 0;
         while (std::getline(cpuinfo, line)) {
-            if (line.find("processor") == 0) info.cpu_count++;
+            if (utils::startsWith(line, "processor")) info.cpu_count++;
         }
     }
 #endif

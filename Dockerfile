@@ -11,7 +11,7 @@
 FROM debian:bookworm-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    cmake g++ ninja-build libblkid-dev \
+    cmake g++ libblkid-dev ninja-build \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -30,7 +30,14 @@ COPY --from=builder /src/man/opm.1 /usr/local/share/man/man1/opm.1
 
 # External tools used for optional features (honest errors when absent).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    cryptsetup dislocker efibootmgr chntpw testdisk openssl \
+    chntpw cryptsetup dislocker efibootmgr openssl testdisk \
     && rm -rf /var/lib/apt/lists/*
+
+# Run as an unprivileged user. Real partition work still needs device
+# access passed in at run time (e.g. --device=/dev/sda, or --privileged
+# together with the host device group); the image itself no longer runs
+# arbitrary processes as root.
+RUN groupadd --system opm && useradd --system --gid opm --home-dir /nonexistent --no-create-home opm
+USER opm
 
 ENTRYPOINT ["opm"]

@@ -312,9 +312,12 @@ std::vector<uint8_t> encodeRuns(const std::vector<Run>& runs) {
         int olen = 1;
         int64_t o = offset;
         if (o < 0) {
-            int64_t all = -1;
+            // Shift the unsigned bit pattern instead of a negative signed
+            // value (right-shifting a negative is implementation-defined).
+            const auto u = static_cast<uint64_t>(o);
+            uint64_t all = ~uint64_t{0};
             for (int i = 1; i < 8; i++) {
-                if ((o >> (8 * i)) != all) olen = i + 1;
+                if ((u >> (8 * i)) != all) olen = i + 1;
             }
         } else {
             for (int i = 1; i < 8; i++) {
@@ -891,7 +894,7 @@ Result convertFAT32ToNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         uint8_t vi[12] = { 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
         rec.appendAttr(ATTR_VOLUME_INFO, 0x70, vi, 12);
         std::string lbl = label.empty() ? tree.label : label;
-        if (lbl.size() > 32) lbl = lbl.substr(0, 32);
+        if (lbl.size() > 32) lbl.resize(32);
         std::u16string vl(lbl.begin(), lbl.end());
         std::vector<uint8_t> vn = utf16le(vl);
         rec.appendAttr(ATTR_VOLUME_NAME, 0x60, vn.data(), static_cast<uint32_t>(vn.size()));
