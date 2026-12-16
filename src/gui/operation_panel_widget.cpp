@@ -1,4 +1,5 @@
 #include "operation_panel_widget.hpp"
+#include <numeric>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -67,10 +68,8 @@ void OperationPanelWidget::setPendingOperations(const std::vector<QString>& oper
         apply_button_->setEnabled(false);
         cancel_button_->setEnabled(false);
     } else {
-        QString text = "Pending:\n";
-        for (const auto& op : operations) {
-            text += "• " + op + "\n";
-        }
+        QString text = std::accumulate(operations.begin(), operations.end(), QString("Pending:\n"),
+            [](const QString& acc, const QString& op) { return acc + QString::fromUtf8("• ") + op + "\n"; });
         pending_list_->setText(text);
         apply_button_->setEnabled(true);
         cancel_button_->setEnabled(true);
@@ -81,10 +80,8 @@ void OperationPanelWidget::setRecentOperations(const std::vector<QString>& opera
     if (operations.empty()) {
         recent_list_->setText("No recent operations");
     } else {
-        QString text = "Completed:\n";
-        for (const auto& op : operations) {
-            text += "• " + op + "\n";
-        }
+        QString text = std::accumulate(operations.begin(), operations.end(), QString("Completed:\n"),
+            [](const QString& acc, const QString& op) { return acc + QString::fromUtf8("• ") + op + "\n"; });
         recent_list_->setText(text);
     }
 }

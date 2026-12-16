@@ -1,5 +1,6 @@
 #include "partition_view_widget.hpp"
 #include "opm/types.hpp"
+#include <numeric>
 #include <QPainter>
 #include <QMouseEvent>
 #include <QPaintEvent>
@@ -49,11 +50,9 @@ void PartitionViewWidget::paintEvent(QPaintEvent* /*event*/) {
         painter.drawText(rect(), Qt::AlignCenter, "Unallocated Space");
     } else {
         // Calculate total size
-        uint64_t total_size = 0;
-        for (const auto& part : partitions_) {
-            total_size += part.size_bytes;
-        }
-        
+        uint64_t total_size = std::accumulate(partitions_.begin(), partitions_.end(), uint64_t{0},
+            [](uint64_t acc, const PartitionInfo& part) { return acc + part.size_bytes; });
+
         // Draw partition bars
         int x = 10;
         int width = rect().width() - 20;
@@ -97,11 +96,9 @@ void PartitionViewWidget::mousePressEvent(QMouseEvent* event) {
         return;
     }
     
-    uint64_t total_size = 0;
-    for (const auto& part : partitions_) {
-        total_size += part.size_bytes;
-    }
-    
+    uint64_t total_size = std::accumulate(partitions_.begin(), partitions_.end(), uint64_t{0},
+        [](uint64_t acc, const PartitionInfo& part) { return acc + part.size_bytes; });
+
     int x = 10;
     int width = rect().width() - 20;
     int click_x = event->pos().x();
@@ -114,7 +111,6 @@ void PartitionViewWidget::mousePressEvent(QMouseEvent* event) {
         if (click_x >= x && click_x < x + part_width) {
             selected_partition_ = part.partition_number;
             emit partitionSelected(selected_partition_);
-            emit partitionDoubleClicked(selected_partition_);
             update();
             return;
         }
@@ -160,3 +156,13 @@ QString PartitionViewWidget::formatSize(uint64_t bytes) {
 }
 
 } // namespace opm::gui
+
+void PartitionViewWidget::mouseDoubleClickEvent(QMouseEvent* event) {
+    // Reuse the click hit-test to select the partition under the cursor,
+    // then report the double-click on whatever is now selected.
+    mousePressEvent(event);
+    if (selected_partition_ >= 0) {
+        emit partitionDoubleClicked(selected_partition_);
+    }
+    QWidget::mouseDoubleClickEvent(event);
+}
