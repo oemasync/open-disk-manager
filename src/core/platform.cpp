@@ -1,4 +1,6 @@
 #include "opm/platform.hpp"
+#include "opm/utils.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -41,7 +43,8 @@ bool isUnixLike() { return isLinux() || isMacOS(); }
 std::string PlatformPath::toNative(const std::string& path) {
 #ifdef _WIN32
     std::string result = path;
-    for (auto& c : result) { if (c == '/') c = '\\'; }
+    std::replace_if(result.begin(), result.end(),
+                    [](char c) { return c == '/'; }, '\\');
     return result;
 #else
     return path;
@@ -51,7 +54,8 @@ std::string PlatformPath::toNative(const std::string& path) {
 std::string PlatformPath::fromNative(const std::string& path) {
 #ifdef _WIN32
     std::string result = path;
-    for (auto& c : result) { if (c == '\\') c = '/'; }
+    std::replace_if(result.begin(), result.end(),
+                    [](char c) { return c == '\\'; }, '/');
     return result;
 #else
     return path;
@@ -101,7 +105,7 @@ Result getSystemInfo(SystemInfo& info) {
     if (meminfo.is_open()) {
         std::string line;
         while (std::getline(meminfo, line)) {
-            if (line.find("MemTotal:") == 0) {
+            if (utils::startsWith(line, "MemTotal:")) {
                 std::istringstream iss(line);
                 std::string label; uint64_t value; std::string unit;
                 iss >> label >> value >> unit;
@@ -115,7 +119,7 @@ Result getSystemInfo(SystemInfo& info) {
         std::string line;
         info.cpu_count = 0;
         while (std::getline(cpuinfo, line)) {
-            if (line.find("processor") == 0) info.cpu_count++;
+            if (utils::startsWith(line, "processor")) info.cpu_count++;
         }
     }
 #endif
