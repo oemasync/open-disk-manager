@@ -6,6 +6,7 @@
 #include "opm/filesystem.hpp"
 
 #include <algorithm>
+#include <numeric>
 #include <cstring>
 #include <memory>
 
@@ -198,7 +199,7 @@ Result walkFAT32Tree(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     while (!pending.empty()) {
         size_t idx = pending.back();
         pending.pop_back();
-        FatEntry& dir = tree.entries[idx];
+        const FatEntry& dir = tree.entries[idx];
 
         std::vector<DirRecord> recs;
         Result r = readDirCluster(disk, layout, start_sector, dir.chain, recs);
@@ -312,9 +313,12 @@ std::vector<uint8_t> encodeRuns(const std::vector<Run>& runs) {
         int olen = 1;
         int64_t o = offset;
         if (o < 0) {
-            int64_t all = -1;
+            // Shift the unsigned bit pattern instead of a negative signed
+            // value (right-shifting a negative is implementation-defined).
+            const auto u = static_cast<uint64_t>(o);
+            uint64_t all = ~uint64_t{0};
             for (int i = 1; i < 8; i++) {
-                if ((o >> (8 * i)) != all) olen = i + 1;
+                if ((u >> (8 * i)) != all) olen = i + 1;
             }
         } else {
             for (int i = 1; i < 8; i++) {
@@ -370,8 +374,8 @@ void addNonResident(std::vector<uint8_t>& rec, uint32_t type, uint16_t id,
     put16(h + 12, 0);
     put16(h + 14, id);
     put64(h + 16, 0);               // start VCN
-    uint64_t total_clusters = 0;
-    for (const Run& r : runs) total_clusters += r.len;
+    uint64_t total_clusters = std::accumulate(runs.begin(), runs.end(), uint64_t{0},
+        [](uint64_t acc, const Run& r) { return acc + r.len; });
     put64(h + 24, total_clusters == 0 ? 0 : total_clusters - 1);  // end VCN
     put16(h + 32, static_cast<uint16_t>(NR_HDR + nl)); // run list offset
     put16(h + 34, 0);               // compression unit
@@ -691,10 +695,8 @@ Result convertFAT32ToNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
 
     const uint64_t bpc = static_cast<uint64_t>(plan.spc) * 512;
 
-    size_t user_records = 0;
-    for (const auto& e : tree.entries) {
-        if (!e.is_volume_label) user_records++;
-    }
+    size_t user_records = static_cast<size_t>(std::count_if(tree.entries.begin(), tree.entries.end(),
+        [](const FatEntry& e) { return !e.is_volume_label; }));
     const uint64_t total_records = 16 + user_records;
     plan.mft_clusters = (total_records * plan.mft_record_size + bpc - 1) / bpc;
     if (plan.mft_clusters < 1) plan.mft_clusters = 1;
@@ -714,8 +716,7 @@ Result convertFAT32ToNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     if (plan.mirror_clusters < 1) plan.mirror_clusters = 1;
 
     // --- INDX buffer pre-sizing (large directories) ---
-    uint64_t per_buf = (INDX_SIZE - 64) / 100;  // conservative per-entry bytes
-    if (per_buf < 1) per_buf = 1;
+    const uint64_t per_buf = (INDX_SIZE - 64) / 100;  // conservative per-entry bytes
     plan.indx_clusters = 0;
     for (const auto& e : tree.entries) {
         if (e.is_volume_label || !e.is_dir) continue;
@@ -888,10 +889,10 @@ Result convertFAT32ToNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         std::vector<uint8_t> fn = fileNameValue(pn, ntfs::MFT_MFT, 0, 0,
                                                 FILE_ATTR_SYSTEM | FILE_ATTR_HIDDEN, 1);
         rec.appendAttr(ATTR_FILE_NAME, 0x30, fn.data(), static_cast<uint32_t>(fn.size()));
-        uint8_t vi[12] = { 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        const uint8_t vi[12] = { 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
         rec.appendAttr(ATTR_VOLUME_INFO, 0x70, vi, 12);
         std::string lbl = label.empty() ? tree.label : label;
-        if (lbl.size() > 32) lbl = lbl.substr(0, 32);
+        if (lbl.size() > 32) lbl.resize(32);
         std::u16string vl(lbl.begin(), lbl.end());
         std::vector<uint8_t> vn = utf16le(vl);
         rec.appendAttr(ATTR_VOLUME_NAME, 0x60, vn.data(), static_cast<uint32_t>(vn.size()));
