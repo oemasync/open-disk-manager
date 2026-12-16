@@ -16,8 +16,8 @@ inline bool wantsJson(const std::vector<std::string>& args) {
 inline std::vector<std::string> withoutFlag(const std::vector<std::string>& args,
                                             const std::string& flag) {
     std::vector<std::string> out;
-    for (const auto& a : args)
-        if (a != flag) out.push_back(a);
+    std::copy_if(args.begin(), args.end(), std::back_inserter(out),
+                 [&](const std::string& a) { return a != flag; });
     return out;
 }
 
