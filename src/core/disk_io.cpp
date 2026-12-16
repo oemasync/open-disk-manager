@@ -67,11 +67,11 @@ std::shared_ptr<DiskIO> DiskIO::open(const std::string& device_path, bool readwr
     auto disk = std::shared_ptr<DiskIO>(new DiskIO());
     disk->device_path_ = device_path;
     disk->readonly_ = !readwrite;
-    
+
     if (disk->openDevice().failed()) {
         return nullptr;
     }
-    
+
     return disk;
 }
 
@@ -102,10 +102,7 @@ Result DiskIO::openDevice() {
     }
 
     struct stat st;
-    bool block_device = false;
-    if (fstat(plain_fd, &st) == 0 && S_ISBLK(st.st_mode)) {
-        block_device = true;
-    }
+    const bool block_device = fstat(plain_fd, &st) == 0 && S_ISBLK(st.st_mode);
 
 #if defined(__linux__) && defined(O_DIRECT)
     if (block_device) {
@@ -138,20 +135,20 @@ Result DiskIO::openDevice() {
         return Result::error("Failed to open device: " +
                              std::string(strerror(errno)));
     }
-    
+
     // Detect device size
     if (detectDeviceSize().failed()) {
         ::close(fd_);
         fd_ = -1;
         return Result::error("Failed to detect device size");
     }
-    
+
     // Detect sector size
     detectSectorSize();
-    
+
     // Detect geometry
     detectGeometry();
-    
+
     return Result::ok();
 }
 
@@ -161,7 +158,7 @@ Result DiskIO::detectDeviceSize() {
     if (ioctl(fd_, BLKGETSIZE64, &device_size_) >= 0) {
         return Result::ok();
     }
-    
+
     // Fallback to BLKGETSIZE
     unsigned long size_sectors;
     if (ioctl(fd_, BLKGETSIZE, &size_sectors) >= 0) {
@@ -177,7 +174,7 @@ Result DiskIO::detectDeviceSize() {
         device_size_ = static_cast<uint64_t>(st.st_size);
         return Result::ok();
     }
-    
+
     return Result::error("Failed to detect device size");
 }
 
@@ -189,7 +186,7 @@ Result DiskIO::detectSectorSize() {
         return Result::ok();
     }
     #endif
-    
+
     // Default to 512
     sector_size_ = 512;
     return Result::ok();
@@ -210,7 +207,7 @@ Result DiskIO::detectGeometry() {
         return Result::ok();
     }
     #endif
-    
+
     has_geometry_ = false;
     return Result::ok();
 }
@@ -226,16 +223,16 @@ Result DiskIO::read(void* buffer, uint64_t offset, size_t size) {
     if (fd_ < 0) {
         return Result::error("Device not open");
     }
-    
+
     ssize_t result = pread(fd_, buffer, size, offset);
     if (result < 0) {
         return Result::error("Read failed: " + std::string(strerror(errno)));
     }
-    
+
     if (static_cast<size_t>(result) != size) {
         return Result::error("Short read");
     }
-    
+
     return Result::ok();
 }
 
@@ -243,20 +240,20 @@ Result DiskIO::write(const void* buffer, uint64_t offset, size_t size) {
     if (fd_ < 0) {
         return Result::error("Device not open");
     }
-    
+
     if (readonly_) {
         return Result::error("Device is read-only");
     }
-    
+
     ssize_t result = pwrite(fd_, buffer, size, offset);
     if (result < 0) {
         return Result::error("Write failed: " + std::string(strerror(errno)));
     }
-    
+
     if (static_cast<size_t>(result) != size) {
         return Result::error("Short write");
     }
-    
+
     return Result::ok();
 }
 
@@ -280,13 +277,13 @@ Result DiskIO::flush() {
     if (fd_ < 0) {
         return Result::error("Device not open");
     }
-    
+
     #ifdef __linux__
     if (fsync(fd_) < 0) {
         return Result::error("Flush failed: " + std::string(strerror(errno)));
     }
     #endif
-    
+
     return Result::ok();
 }
 
@@ -397,36 +394,36 @@ Result DiskIO::readNvmeSMART(void* data) {
 
 FileSystemType DiskIO::detectFilesystem(uint64_t start_sector) {
     uint8_t buffer[512];
-    
+
     if (readSector(buffer, start_sector).failed()) {
         return FileSystemType::Unknown;
     }
-    
+
     // Check for NTFS
     if (memcmp(&buffer[3], "NTFS    ", 8) == 0) {
         return FileSystemType::NTFS;
     }
-    
+
     // Check for FAT32 (BPB structure at offset 82)
     if (memcmp(&buffer[82], "FAT32   ", 8) == 0) {
         return FileSystemType::FAT32;
     }
-    
+
     // Check for FAT16
     if (memcmp(&buffer[54], "FAT16   ", 8) == 0) {
         return FileSystemType::FAT16;
     }
-    
+
     // Check for FAT12
     if (memcmp(&buffer[54], "FAT12   ", 8) == 0) {
         return FileSystemType::FAT12;
     }
-    
+
     // Check for exFAT (name at offset 3, after the 3-byte jump instruction)
     if (memcmp(&buffer[3], "EXFAT   ", 8) == 0) {
         return FileSystemType::exFAT;
     }
-    
+
     // Check for ext2/3/4 - superblock is at byte offset 1024 (sector 2 at offset 0)
     uint8_t ext_buffer[512];
     // Try reading at offset 1024 from partition start
@@ -436,22 +433,22 @@ FileSystemType DiskIO::detectFilesystem(uint64_t start_sector) {
             // Check feature compat to determine ext2/3/4
             uint32_t feature_compat = *reinterpret_cast<uint32_t*>(&ext_buffer[96]);
             uint32_t feature_incompat = *reinterpret_cast<uint32_t*>(&ext_buffer[96]);
-            
+
             // ext4: has extents feature (EXT4_FEATURE_INCOMPAT_EXTENTS = 0x40)
             if (feature_incompat & 0x40) {
                 return FileSystemType::EXT4;
             }
-            
+
             // ext3: has journal feature but not extents
             if (feature_compat & 0x04) {
                 return FileSystemType::EXT3;
             }
-            
+
             // ext2: neither
             return FileSystemType::EXT2;
         }
     }
-    
+
     // Check for swap: v1 "SWAPSPACE2" magic at byte 4088 of the first
     // 4096-byte page (10 bytes, spans into the second page), v0 "SWAP-SPACE"
     // at byte 4086.
@@ -462,7 +459,7 @@ FileSystemType DiskIO::detectFilesystem(uint64_t start_sector) {
             return FileSystemType::Swap;
         }
     }
-    
+
     return FileSystemType::Unknown;
 }
 
@@ -471,7 +468,7 @@ DeviceInfo DiskIO::getDeviceInfo() {
     info.path = device_path_;
     info.size = device_size_;
     info.geometry = geometry_;
-    
+
     // Try to get model
     #ifdef __linux__
     std::string model_path = "/sys/block/" + utils::getDeviceName(device_path_) + "/device/model";
@@ -485,7 +482,7 @@ DeviceInfo DiskIO::getDeviceInfo() {
         }
         ::close(model_fd);
     }
-    
+
     // Check if removable
     std::string removable_path = "/sys/block/" + utils::getDeviceName(device_path_) + "/removable";
     int rem_fd = ::open(removable_path.c_str(), O_RDONLY);
@@ -496,7 +493,7 @@ DeviceInfo DiskIO::getDeviceInfo() {
         }
         ::close(rem_fd);
     }
-    
+
     // Check if SSD
     std::string rotational_path = "/sys/block/" + utils::getDeviceName(device_path_) + "/queue/rotational";
     int rot_fd = ::open(rotational_path.c_str(), O_RDONLY);
@@ -508,7 +505,7 @@ DeviceInfo DiskIO::getDeviceInfo() {
         ::close(rot_fd);
     }
     #endif
-    
+
     return info;
 }
 
@@ -516,7 +513,7 @@ DeviceInfo DiskIO::getDeviceInfo() {
 
 std::vector<DeviceInfo> DeviceEnumerator::enumerateDevices() {
     std::vector<DeviceInfo> devices;
-    
+
     #ifdef __linux__
     // Enumerate /sys/block
     DIR* dir = opendir("/sys/block");
@@ -524,12 +521,12 @@ std::vector<DeviceInfo> DeviceEnumerator::enumerateDevices() {
         struct dirent* entry;
         while ((entry = readdir(dir)) != nullptr) {
             if (entry->d_name[0] == '.') continue;
-            
+
             std::string name = entry->d_name;
             // Filter to block devices (sdX, nvmeX, vdX, etc.)
-            if (name.find("sd") == 0 || name.find("nvme") == 0 || 
-                name.find("vd") == 0 || name.find("hd") == 0) {
-                
+            if (utils::startsWith(name, "sd") || utils::startsWith(name, "nvme") ||
+                utils::startsWith(name, "vd") || utils::startsWith(name, "hd")) {
+
                 std::string path = "/dev/" + name;
                 if (isValidDevice(path)) {
                     try {
@@ -546,33 +543,33 @@ std::vector<DeviceInfo> DeviceEnumerator::enumerateDevices() {
         closedir(dir);
     }
     #endif
-    
+
     return devices;
 }
 
 std::vector<DeviceInfo> DeviceEnumerator::enumerateRemovableDevices() {
     auto all_devices = enumerateDevices();
     std::vector<DeviceInfo> removable;
-    
+
     for (const auto& dev : all_devices) {
         if (dev.removable) {
             removable.push_back(dev);
         }
     }
-    
+
     return removable;
 }
 
 std::vector<DeviceInfo> DeviceEnumerator::enumerateFixedDevices() {
     auto all_devices = enumerateDevices();
     std::vector<DeviceInfo> fixed;
-    
+
     for (const auto& dev : all_devices) {
         if (!dev.removable) {
             fixed.push_back(dev);
         }
     }
-    
+
     return fixed;
 }
 

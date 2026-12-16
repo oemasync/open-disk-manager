@@ -71,7 +71,7 @@ size_t parseISORecord(const uint8_t* data, size_t offset, size_t max_len,
     if (name_len == 1 && raw[0] == '\x01') raw = "..";
     // Strip ";version" suffix and trailing '.', skip "." and ".." entries
     size_t semi = raw.find(';');
-    if (semi != std::string::npos) raw = raw.substr(0, semi);
+    if (semi != std::string::npos) raw.resize(semi);
     while (!raw.empty() && raw.back() == '.') raw.pop_back();
     out.name = raw;
     return len_dr;
@@ -83,11 +83,11 @@ bool findISOTool(std::string& tool) {
         "/usr/local/bin/xorriso", "/usr/local/bin/genisoimage", "/usr/local/bin/mkisofs",
         "/bin/mkisofs"
     };
-    for (const auto& c : candidates) {
-        if (std::filesystem::exists(c)) {
-            tool = c;
-            return true;
-        }
+    auto found = std::find_if(candidates.begin(), candidates.end(),
+        [](const std::string& c) { return std::filesystem::exists(c); });
+    if (found != candidates.end()) {
+        tool = *found;
+        return true;
     }
     // Fall back to PATH lookup
     std::string path_env = std::getenv("PATH") ? std::getenv("PATH") : "";
@@ -897,7 +897,7 @@ Result createBootableISO(const std::string& source_directory,
 
     std::string vol_label = config.distribution_name;
     if (vol_label.empty()) vol_label = "OPM";
-    if (vol_label.size() > 32) vol_label = vol_label.substr(0, 32);
+    if (vol_label.size() > 32) vol_label.resize(32);
 
     // If the source tree carries an isolinux boot payload, emit a bootable
     // ISO; otherwise produce a data ISO (still honest - the caller sees the
@@ -938,8 +938,8 @@ std::vector<USBDeviceInfo> detectUSBDevices() {
 
     for (const auto& entry : std::filesystem::directory_iterator(sys_block)) {
         std::string name = entry.path().filename().string();
-        if (name.find("loop") == 0 || name.find("ram") == 0 ||
-            name.find("dm-") == 0) {
+        if (utils::startsWith(name, "loop") || utils::startsWith(name, "ram") ||
+            utils::startsWith(name, "dm-")) {
             continue; // skip loop/ram/device-mapper devices
         }
 
