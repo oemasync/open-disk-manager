@@ -109,9 +109,9 @@ bool isSwap(std::shared_ptr<DiskIO> disk, uint64_t start_sector) {
     if (std::memcmp(page.data() + SWAP_MAGIC_OFF, SWAP_MAGIC, 10) == 0) {
         return true;
     }
-    // v0 signature fits inside the first page.
-    if (page.size() >= 4086 + 10 &&
-        std::memcmp(page.data() + 4086, "SWAP-SPACE", 10) == 0) {
+    // v0 signature fits inside the first page (4096 bytes); the size guard
+    // above (page.size() >= SWAP_MAGIC_OFF + 10 = 4098) already covers it.
+    if (std::memcmp(page.data() + 4086, "SWAP-SPACE", 10) == 0) {
         return true;
     }
     return false;

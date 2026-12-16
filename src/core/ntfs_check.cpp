@@ -40,7 +40,6 @@ bool readFirstRun(const std::vector<uint8_t>& rec, uint32_t attr_type,
             uint16_t runoff = rd16(h + 32);
             if (runoff + 1 <= len) {
                 size_t p = off + runoff;
-                int64_t prev = 0;
                 if (p < rec.size()) {
                     uint8_t hdr = rec[p++];
                     if (hdr) {
@@ -55,8 +54,7 @@ bool readFirstRun(const std::vector<uint8_t>& rec, uint32_t attr_type,
                             if (olen && (rec[p + llen + olen - 1] & 0x80))
                                 for (int i = olen; i < 8; i++)
                                     offs |= int64_t(-1) << (8 * i);
-                            prev = offs;
-                            first_lcn = uint64_t(prev);
+                            first_lcn = uint64_t(offs);
                             total_clusters = run_len;
                             return true;
                         }
@@ -414,9 +412,8 @@ Result checkBitmap(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     // middle of the volume, leaving the old FAT region legitimately free).
     auto isSet = [&](uint64_t c) {
         uint64_t byte_idx = c / 8;
-        uint64_t bit_idx = c % 8;
         if (byte_idx >= bitmap.size()) return true;  // beyond volume = n/a
-        return (bitmap[byte_idx] & (1 << bit_idx)) != 0;
+        return (bitmap[byte_idx] & static_cast<uint8_t>(1 << (c % 8))) != 0;
     };
 
     bool bitmap_ok = true;
@@ -500,9 +497,8 @@ Result checkBitmap(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
             bitmap_ok = false;
             if (repair) {
                 uint64_t byte_idx = c / 8;
-                uint64_t bit_idx = c % 8;
                 if (byte_idx < bitmap.size()) {
-                    bitmap[byte_idx] |= static_cast<uint8_t>(1 << bit_idx);
+                    bitmap[byte_idx] |= static_cast<uint8_t>(1 << (c % 8));
                 }
             }
         }

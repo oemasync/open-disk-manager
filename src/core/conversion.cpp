@@ -2,6 +2,7 @@
 #include "opm/disk_io.hpp"
 #include "opm/utils.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace opm {
@@ -69,14 +70,11 @@ Result convertToGPT(std::shared_ptr<DiskIO> disk) {
 
     auto gpt = GPTTable::createNew(disk);
 
-    int added = 0;
-    int skipped = 0;
     const auto parts = source->getPartitions();
     for (size_t i = 0; i < parts.size(); i++) {
         const auto& p = parts[i];
         // Extended containers disappear; logicals become standalone.
         if (isExtendedContainer(p.type())) {
-            skipped++;
             continue;
         }
         PartitionType t = p.type();
@@ -95,7 +93,6 @@ Result convertToGPT(std::shared_ptr<DiskIO> disk) {
                 "MBR -> GPT conversion failed at partition " + std::to_string(i + 1) +
                 " (start=" + std::to_string(p.startSector()) + "): " + r.message);
         }
-        added++;
     }
 
     Result r = gpt->commit();
@@ -103,11 +100,6 @@ Result convertToGPT(std::shared_ptr<DiskIO> disk) {
         return Result::error("MBR -> GPT commit failed: " + r.message);
     }
 
-    std::string msg = "Converted MBR to GPT: " + std::to_string(added) +
-                      " partition(s) written";
-    if (skipped > 0) {
-        msg += ", " + std::to_string(skipped) + " extended container(s) merged";
-    }
     return Result::ok();
 }
 
@@ -121,12 +113,8 @@ Result convertToMBR(std::shared_ptr<DiskIO> disk) {
 
     // MBR supports at most 4 primary partitions (extended conversion is a
     // separate feature; here we refuse rather than silently drop data).
-    int primary_count = 0;
-    for (const auto& p : parts) {
-        if (!isExtendedContainer(p.type())) {
-            primary_count++;
-        }
-    }
+    int primary_count = static_cast<int>(std::count_if(parts.begin(), parts.end(),
+        [](const Partition& p) { return !isExtendedContainer(p.type()); }));
     if (primary_count > 4) {
         return Result::error(
             "GPT -> MBR conversion refused: the disk has " +

@@ -2,6 +2,7 @@
 #include "opm/partition_table.hpp"
 #include "opm/partition.hpp"
 #include "opm/fat32_impl.hpp"
+#include <algorithm>
 #include <cstring>
 #include <vector>
 #include <string>
@@ -62,7 +63,8 @@ Result collectTree(std::shared_ptr<DiskIO> disk, uint64_t vol_start,
                    const fat32::FAT32Layout& layout, std::vector<FatEntry>& out,
                    const std::string& parent_path, uint32_t dir_cluster,
                    std::vector<uint32_t>& visited) {
-    for (uint32_t c : visited) if (c == dir_cluster) return Result::ok();  // cylce guard
+    if (std::any_of(visited.begin(), visited.end(),
+        [dir_cluster](uint32_t c) { return c == dir_cluster; })) return Result::ok();  // cycle guard
     visited.push_back(dir_cluster);
 
     const uint32_t bpc = layout.bytes_per_sector * layout.sectors_per_cluster;
@@ -137,14 +139,12 @@ Result ensureFolder(std::shared_ptr<DiskIO> disk, uint64_t vol_start,
                     const fat32::FAT32Layout& layout,
                     const std::string& path, uint32_t& out_cluster) {
     if (path.empty()) { out_cluster = layout.root_cluster; return Result::ok(); }
-    struct PathSegment { std::string name; uint32_t cluster; };
     // Split path, tracking existing clusters; create missing dirs.
     std::vector<std::string> parts;
     std::string cur;
     for (char c : path) { if (c == '/') { parts.push_back(cur); cur.clear(); } else cur += c; }
     parts.push_back(cur);
 
-    std::vector<uint32_t> visited;
     // Find the deepest existing prefix by scanning the tree.
     // Simple approach: create dirs incrementally from root.
     uint32_t parent = layout.root_cluster;
@@ -159,12 +159,10 @@ Result ensureFolder(std::shared_ptr<DiskIO> disk, uint64_t vol_start,
         // Look for an existing dir named p under parent's path.
         std::string search_parent = built;
         uint32_t found_cluster = 0;
-        for (const auto& fe : all) {
-            if (fe.is_dir && fe.name == p && fe.parent_path == search_parent) {
-                found_cluster = fe.start_cluster;
-                break;
-            }
-        }
+        auto found_it = std::find_if(all.begin(), all.end(), [&](const FatEntry& fe) {
+            return fe.is_dir && fe.name == p && fe.parent_path == search_parent;
+        });
+        if (found_it != all.end()) found_cluster = found_it->start_cluster;
         if (found_cluster >= 2) {
             parent = found_cluster;
         } else {
@@ -251,11 +249,11 @@ Result writeFile( std::shared_ptr<DiskIO> disk, uint64_t vol_start,
     size_t off = 0;
     for (uint32_t c : alloc) {
         uint64_t ds = (uint64_t)layout.clusterToSector(c);
-        uint64_t abs = vol_start + ds * layout.bytes_per_sector;
+        uint64_t abs_offset = vol_start + ds * layout.bytes_per_sector;
         size_t take = data.size() - off;
         if (take > bpc) take = bpc;
         if (take > 0) {
-            r = disk->write(data.data() + off, abs, take);
+            r = disk->write(data.data() + off, abs_offset, take);
             if (r.failed()) return r;
         }
         off += take;
@@ -302,7 +300,6 @@ Result mergePartitions(std::shared_ptr<DiskIO> disk,
                              std::to_string(left.startSector() + left.sectorCount()) + ")");
     }
 
-    uint64_t combined_start = left.startSector();
     uint64_t combined_sectors = left.sectorCount() + right.sectorCount();
     // resizePartition takes size in BYTES (all partition APIs do).
     uint64_t combined_size = combined_sectors * disk->sectorSize();

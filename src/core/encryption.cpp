@@ -81,8 +81,8 @@ Result describeEncryption(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
         std::vector<uint8_t> sector(512, 0);
         if (disk->readSector(sector.data(), start_sector).success()) {
             // LUKS1: key slots start at offset 0x40 (8 slots, 48 bytes each)
-            uint32_t active_slots = 0;
             if (type == EncryptionType::LUKS1) {
+                uint32_t active_slots = 0;
                 for (int i = 0; i < 8; i++) {
                     uint32_t offset = 0x40 + i * 48;
                     // active when the key-material offset field is non-zero

@@ -333,10 +333,9 @@ bool GPTTable::isValid() const {
     // Already validated during load
     
     // Check partition entries
-    for (const auto& part : partitions_) {
-        if (!part.isValid()) {
-            return false;
-        }
+    if (std::any_of(partitions_.begin(), partitions_.end(),
+                    [](const Partition& part) { return !part.isValid(); })) {
+        return false;
     }
     
     // Check for overlaps
@@ -399,12 +398,8 @@ std::vector<std::string> GPTTable::getErrors() const {
 
 bool GPTTable::isUEFISystem() const {
     // Check for EFI system partition
-    for (const auto& part : partitions_) {
-        if (part.type() == PartitionType::EFI) {
-            return true;
-        }
-    }
-    return false;
+    return std::any_of(partitions_.begin(), partitions_.end(),
+                       [](const Partition& part) { return part.type() == PartitionType::EFI; });
 }
 
 bool GPTTable::hasProtectiveMBR() const {

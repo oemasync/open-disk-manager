@@ -3,6 +3,7 @@
 #include "opm/ntfs_impl.hpp"
 
 #include <algorithm>
+#include <numeric>
 #include <cstring>
 #include <cstdio>
 #include <set>
@@ -188,15 +189,13 @@ std::vector<uint8_t> readBitmap(std::shared_ptr<DiskIO> disk, uint64_t start,
 
 bool isClusterFree(const std::vector<uint8_t>& bmp, uint64_t c) {
     uint64_t byte_idx = c / 8;
-    uint64_t bit_idx = c % 8;
     if (byte_idx >= bmp.size()) return false;
-    return (bmp[byte_idx] & (1 << bit_idx)) == 0;
+    return (bmp[byte_idx] & (1 << (c % 8))) == 0;
 }
 
 void setClusterUsed(std::vector<uint8_t>& bmp, uint64_t c) {
     uint64_t byte_idx = c / 8;
-    uint64_t bit_idx = c % 8;
-    if (byte_idx < bmp.size()) bmp[byte_idx] |= static_cast<uint8_t>(1 << bit_idx);
+    if (byte_idx < bmp.size()) bmp[byte_idx] |= static_cast<uint8_t>(1 << (c % 8));
 }
 
 // Build a $FILE_NAME key for an index entry from a deleted record's own
@@ -312,8 +311,8 @@ std::vector<NtfsDeletedFile> scanDeletedNTFS(std::shared_ptr<DiskIO> disk,
         auto rec0 = readRecord(disk, start_sector, layout, MFT_MFT);
         std::vector<std::pair<uint64_t, uint64_t>> runs;
         if (parseDataRuns(rec0, runs)) {
-            uint64_t total_clusters = 0;
-            for (auto& r : runs) total_clusters += r.second;
+            uint64_t total_clusters = std::accumulate(runs.begin(), runs.end(), uint64_t{0},
+                [](uint64_t acc, const std::pair<uint64_t, uint64_t>& r) { return acc + r.second; });
             total_records = total_clusters * layout.bpc / layout.mft_record_size;
         }
         if (total_records == 0) total_records = 64;  // conservative default
@@ -348,8 +347,8 @@ std::vector<NtfsDeletedFile> scanDeletedNTFS(std::shared_ptr<DiskIO> disk,
         // Skip names that are clearly not user data (dotted parents).
         if (f.name == "." || f.name == "..") continue;
         parseDataRuns(rec, f.runs);
-        uint64_t alloc = 0;
-        for (auto& r : f.runs) alloc += r.second * layout.bpc;
+        uint64_t alloc = std::accumulate(f.runs.begin(), f.runs.end(), uint64_t{0},
+            [&](uint64_t acc, const std::pair<uint64_t, uint64_t>& r) { return acc + r.second * layout.bpc; });
         f.alloc_size = alloc;
         out.push_back(std::move(f));
     }
@@ -385,7 +384,7 @@ Result restoreDeletedNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     // 2. Verify all clusters are still free in $Bitmap.
     auto bmp = readBitmap(disk, start_sector, layout);
     if (bmp.empty()) return Result::error("Cannot read $Bitmap");
-    for (auto& r : file.runs) {
+    for (const auto& r : file.runs) {
         for (uint64_t c = r.first; c < r.first + r.second; c++) {
             if (!isClusterFree(bmp, c)) {
                 return Result::error(
@@ -410,7 +409,7 @@ Result restoreDeletedNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     }
 
     // 4. Mark clusters used in $Bitmap.
-    for (auto& r : file.runs) {
+    for (const auto& r : file.runs) {
         for (uint64_t c = r.first; c < r.first + r.second; c++) setClusterUsed(bmp, c);
     }
     uint64_t bmp_lcn = bitmapLcn(disk, start_sector, layout);
@@ -481,7 +480,7 @@ Result exportDeletedNTFS(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
 
     // Write each run's clusters.
     uint64_t written = 0;
-    for (auto& r : file.runs) {
+    for (const auto& r : file.runs) {
         uint64_t bytes = r.second * layout.bpc;
         std::vector<uint8_t> buf2(bytes);
         if (disk->read(buf2.data(), (start_sector + r.first * layout.spc) * 512,

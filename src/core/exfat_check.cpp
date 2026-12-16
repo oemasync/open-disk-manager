@@ -151,16 +151,15 @@ Result checkExFATAllocationBitmap(std::shared_ptr<DiskIO> disk, uint64_t start_s
          cluster < EXFAT_FIRST_DATA_CLUSTER + 3 && cluster < layout.cluster_count; 
          cluster++) {
         uint64_t byte_idx = cluster / 8;
-        uint64_t bit_idx = cluster % 8;
         
         if (byte_idx < bitmap_size) {
-            if (!(bitmap[byte_idx] & (1 << bit_idx))) {
+            if (!(bitmap[byte_idx] & (1 << (cluster % 8)))) {
                 if (errors) {
                     errors->push_back("Cluster " + std::to_string(cluster) + 
                                     " should be marked as allocated");
                 }
                 bitmap_ok = false;
-                if (repair) bitmap[byte_idx] |= (1 << bit_idx);
+                if (repair) bitmap[byte_idx] |= (1 << (cluster % 8));
             }
         }
     }

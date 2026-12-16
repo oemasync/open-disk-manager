@@ -1,4 +1,5 @@
 #include "opm/security.hpp"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -78,11 +79,11 @@ bool findTool(const std::string& name, std::string& path) {
         "/usr/bin/" + name, "/usr/sbin/" + name, "/bin/" + name, "/sbin/" + name,
         "/usr/local/bin/" + name, "/usr/local/sbin/" + name,
     };
-    for (const auto& c : candidates) {
-        if (fs::exists(c)) {
-            path = c;
-            return true;
-        }
+    auto found = std::find_if(candidates.begin(), candidates.end(),
+        [](const std::string& c) { return fs::exists(c); });
+    if (found != candidates.end()) {
+        path = *found;
+        return true;
     }
     // PATH search.
     const char* env = std::getenv("PATH");
@@ -281,10 +282,10 @@ Result resetLinuxPassword(const std::string& shadow_path,
     }
 
     // Replace the hash field (2nd colon-separated field) on the user's line.
-    for (auto& line : lines) {
-        if (line.rfind(prefix, 0) != 0) continue;
+    for (auto& shadow_line : lines) {
+        if (shadow_line.rfind(prefix, 0) != 0) continue;
         std::vector<std::string> fields;
-        std::stringstream ss(line);
+        std::stringstream ss(shadow_line);
         std::string f;
         while (std::getline(ss, f, ':')) fields.push_back(f);
         if (fields.size() < 2) {
@@ -296,7 +297,7 @@ Result resetLinuxPassword(const std::string& shadow_path,
             if (i) rebuilt += ":";
             rebuilt += fields[i];
         }
-        line = rebuilt;
+        shadow_line = rebuilt;
         break;
     }
 

@@ -186,7 +186,6 @@ Result walkAndAppend(FILE* f, const std::string& disk_root,
 
     UstarHeader h; initHeader(h);
     std::string entry_name = rel.empty() ? std::string(".") : rel;
-    std::string prefix;  // unused for root
     if (!splitName(entry_name, h.name, h.prefix))
         return Result::error("path too long for ustar: " + entry_name);
 
@@ -206,7 +205,7 @@ Result walkAndAppend(FILE* f, const std::string& disk_root,
         DIR* d = opendir(full.c_str());
         if (!d) return Result::error("opendir failed on " + full + ": " + std::strerror(errno));
         std::vector<std::string> children;
-        struct dirent* de;
+        const struct dirent* de;
         while ((de = readdir(d)) != nullptr) {
             std::string n = de->d_name;
             if (n == "." || n == "..") continue;
@@ -306,7 +305,7 @@ Result walkAndAppend(FILE* f, const std::string& disk_root,
         std::fclose(src);
         // pad to 512
         size_t pad = (TAR_BLOCK - (static_cast<size_t>(st.st_size) % TAR_BLOCK)) % TAR_BLOCK;
-        static uint8_t zeros[TAR_BLOCK] = {0};
+        static const uint8_t zeros[TAR_BLOCK] = {0};
         if (pad > 0 && !writeFull(f, zeros, pad)) return Result::error("write failed on " + full);
         count++;
         if (progress) progress(count, 0, "archiving " + entry_name);
@@ -346,7 +345,7 @@ Result tarCreate(const std::string& src_dir,
     if (r.failed()) { std::fclose(f); std::remove(archive_path.c_str()); return r; }
 
     // Two 512-byte zero blocks terminate the archive.
-    static uint8_t zeros[TAR_BLOCK] = {0};
+    static const uint8_t zeros[TAR_BLOCK] = {0};
     if (!writeFull(f, zeros, TAR_BLOCK) || !writeFull(f, zeros, TAR_BLOCK)) {
         std::fclose(f); std::remove(archive_path.c_str());
         return Result::error("write failed on archive terminator");

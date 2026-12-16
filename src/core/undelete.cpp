@@ -101,8 +101,7 @@ std::vector<DeletedFile> scanDeletedFiles(std::shared_ptr<DiskIO> disk,
         visited.insert(cluster);
 
         uint32_t cur = cluster;
-        bool chain_done = false;
-        while (!chain_done) {
+        while (true) {
             uint64_t dir_sector = layout.clusterToSector(cur);
             std::vector<uint8_t> data(bpc, 0);
             if (disk->read(data.data(), (start_sector + dir_sector) * layout.bytes_per_sector, bpc).failed()) {
@@ -176,7 +175,6 @@ Result restoreDeletedFile(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     if (needed == 0) needed = 1;
 
     // Validate the cluster run is within the volume and all clusters are free.
-    uint32_t max_cluster = layout.root_cluster + layout.total_clusters; // approximate upper
     if (file.start_cluster < 2) return Result::error("Invalid starting cluster");
     for (uint64_t i = 0; i < needed; i++) {
         uint32_t cl = file.start_cluster + (uint32_t)i;

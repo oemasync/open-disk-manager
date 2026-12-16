@@ -252,9 +252,7 @@ Result createLogFile(std::shared_ptr<DiskIO> disk, uint64_t start_sector,
     }
     
     // Create log file with restart pages
-    uint64_t log_clusters = log_size / layout.bytes_per_cluster;
-    if (log_clusters == 0) log_clusters = 1;
-    
+
     // Allocate log file after the $Bitmap
     uint64_t log_cluster = getLogFileCluster(layout);
     uint64_t log_sector = start_sector + log_cluster * layout.sectors_per_cluster;

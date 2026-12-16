@@ -419,10 +419,13 @@ Result backupCreateIncremental(std::shared_ptr<DiskIO> source,
     if (r.success() && !looksValid(bh)) r = Result::error("base image is not a valid OPMIMG");
     uint32_t base_bs = 0; uint64_t base_nb = 0;
     if (r.success()) { base_bs = bh.block_size; base_nb = bh.num_blocks; }
-    std::vector<uint8_t> base_bitmap;
-    if (r.success()) { base_bitmap.resize((base_nb + 7) / 8); r = readAll(f, base_bitmap.data(), base_bitmap.size(), "base bitmap"); }
     std::vector<uint8_t> base_table;
-    if (r.success()) { base_table.resize(base_nb * SHA256_LEN); r = readAll(f, base_table.data(), base_table.size(), "base checksum table"); }
+    if (r.success()) {
+        std::vector<uint8_t> base_bitmap;
+        base_bitmap.resize((base_nb + 7) / 8);
+        r = readAll(f, base_bitmap.data(), base_bitmap.size(), "base bitmap");
+        if (r.success()) { base_table.resize(base_nb * SHA256_LEN); r = readAll(f, base_table.data(), base_table.size(), "base checksum table"); }
+    }
     std::fclose(f);
     if (r.failed()) return r;
 
@@ -487,7 +490,12 @@ Result backupRestore(const std::string& image_path,
     if (r.success()) { bitmap.resize((h.num_blocks + 7) / 8); r = readAll(f, bitmap.data(), bitmap.size(), "bitmap"); }
     // read checksum table
     std::vector<uint8_t> table;
-    if (r.success()) { table.resize(h.num_blocks * SHA256_LEN); r = readAll(f, table.data(), table.size(), "checksum table"); }
+    if (r.success()) {
+        std::vector<uint8_t> block_table;
+        block_table.resize(h.num_blocks * SHA256_LEN);
+        r = readAll(f, block_table.data(), block_table.size(), "checksum table");
+        table = std::move(block_table);
+    }
     if (r.failed()) { std::fclose(f); return r; }
 
     uint64_t target_size = target->size();
@@ -649,10 +657,9 @@ Result backupPrune(const std::string& dir,
     if (r.failed()) return r;
 
     // --older-than: delete images older than N days (by created_at)
-    uint64_t cutoff = 0;
     if (options.older_than_days > 0) {
         uint64_t now = static_cast<uint64_t>(std::time(nullptr));
-        cutoff = now - options.older_than_days * 86400ULL;
+        uint64_t cutoff = now - options.older_than_days * 86400ULL;
         for (const auto& e : entries) {
             if (e.info.created_at < cutoff)
                 removed.push_back(e.path);
@@ -684,10 +691,8 @@ Result backupPrune(const std::string& dir,
 // Deduplicate (an image can match both policies) and delete
     std::sort(removed.begin(), removed.end());
     removed.erase(std::unique(removed.begin(), removed.end()), removed.end());
-    size_t failed = 0;
-    for (const auto& p : removed) {
-        if (std::remove(p.c_str()) != 0) failed++;
-    }
+    size_t failed = static_cast<size_t>(std::count_if(removed.begin(), removed.end(),
+        [](const std::string& p) { return std::remove(p.c_str()) != 0; }));
     if (failed > 0)
         return Result::error(std::to_string(failed) + " of " +
                              std::to_string(removed.size()) + " images could not be removed");
@@ -842,9 +847,9 @@ Result backupPruneGFS(const std::string& dir,
         if (e.info.mode == BackupMode::Full) continue;  // non-anchor full -> prune
         // Find the most recent full older than this image.
         int64_t base_ts = 0;
-        for (int64_t ts : full_ts_desc) {
-            if (ts <= e.info.created_at) { base_ts = ts; break; }
-        }
+        auto base_it = std::find_if(full_ts_desc.begin(), full_ts_desc.end(),
+            [&](int64_t ts) { return ts <= e.info.created_at; });
+        if (base_it != full_ts_desc.end()) base_ts = *base_it;
         if (base_ts != 0 && kept_full_ts.count(base_ts)) keep[i] = true;
     }
 
@@ -854,10 +859,8 @@ Result backupPruneGFS(const std::string& dir,
     }
     std::sort(removed.begin(), removed.end());
     removed.erase(std::unique(removed.begin(), removed.end()), removed.end());
-    size_t failed = 0;
-    for (const auto& p : removed) {
-        if (std::remove(p.c_str()) != 0) failed++;
-    }
+    size_t failed = static_cast<size_t>(std::count_if(removed.begin(), removed.end(),
+        [](const std::string& p) { return std::remove(p.c_str()) != 0; }));
     if (failed > 0)
         return Result::error(std::to_string(failed) + " of " +
                              std::to_string(removed.size()) + " images could not be removed");

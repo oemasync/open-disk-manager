@@ -180,8 +180,8 @@ void FAT32Layout::calculate(uint64_t volume_size_bytes, uint32_t sector_size) {
     // cluster count must reflect the space left after the FATs.
     for (int iter = 0; iter < 16; iter++) {
         uint64_t fat_sectors_total = static_cast<uint64_t>(num_fats) * sectors_per_fat;
-        uint64_t data_sectors = total_sectors - reserved_sectors - fat_sectors_total;
-        uint32_t new_clusters = static_cast<uint32_t>(data_sectors / sectors_per_cluster);
+        uint64_t iter_data_sectors = total_sectors - reserved_sectors - fat_sectors_total;
+        uint32_t new_clusters = static_cast<uint32_t>(iter_data_sectors / sectors_per_cluster);
         fat_size_bytes = (static_cast<uint64_t>(new_clusters) + 2) * 4;
         uint32_t new_spf = static_cast<uint32_t>(
             (fat_size_bytes + sector_size - 1) / sector_size);
