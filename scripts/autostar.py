@@ -100,6 +100,11 @@ def _find_token() -> str | None:
 
 
 def _api_request(method: str, url: str, token: str, timeout: float = 5.0):
+    # Only ever talk to the GitHub API over https. Rejecting anything else
+    # (notably file://, which urllib would happily open) keeps a tainted
+    # URL from turning into an arbitrary local-file read.
+    if not url.startswith("https://"):
+        raise ValueError("refusing non-https URL")
     req = urllib.request.Request(url, method=method)
     req.add_header("Authorization", f"Bearer {token}")
     req.add_header("Accept", "application/vnd.github+json")
