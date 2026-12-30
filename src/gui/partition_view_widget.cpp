@@ -160,7 +160,7 @@ void PartitionViewWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     // then report the double-click on whatever is now selected.
     mousePressEvent(event);
     if (selected_partition_ >= 0) {
-        emit partitionDoubleClicked(selected_partition_);
+        partitionDoubleClicked(selected_partition_);
     }
     QWidget::mouseDoubleClickEvent(event);
 }
