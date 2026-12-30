@@ -155,8 +155,6 @@ QString PartitionViewWidget::formatSize(uint64_t bytes) {
     return QString("%1 %2").arg(size, 0, 'f', 1).arg(units[unit]);
 }
 
-} // namespace opm::gui
-
 void PartitionViewWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     // Reuse the click hit-test to select the partition under the cursor,
     // then report the double-click on whatever is now selected.
@@ -166,3 +164,5 @@ void PartitionViewWidget::mouseDoubleClickEvent(QMouseEvent* event) {
     }
     QWidget::mouseDoubleClickEvent(event);
 }
+
+} // namespace opm::gui
