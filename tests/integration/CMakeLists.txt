@@ -39,3 +39,15 @@ if(NOT WIN32)
       LABELS "integration"
   )
 endif()
+
+# Regression test for the autostar https-only URL guard (MAJOR vulnerability):
+# non-https URLs (file://, http://, ...) must be refused before any request.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME integration_autostar_guard
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_autostar_guard.py
+  )
+  set_tests_properties(integration_autostar_guard PROPERTIES
+      LABELS "integration"
+  )
+endif()
