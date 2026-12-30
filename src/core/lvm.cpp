@@ -64,7 +64,6 @@ bool scanForPVLabel(const std::string& path, std::string& pv_uuid,
 
 std::vector<std::string> scanBlockDevices() {
     std::vector<std::string> devices;
-#ifdef __linux__
     const std::string sys_block = "/sys/block";
     if (!std::filesystem::exists(sys_block)) return devices;
     for (const auto& entry : std::filesystem::directory_iterator(sys_block)) {
@@ -75,7 +74,6 @@ std::vector<std::string> scanBlockDevices() {
         }
         devices.push_back("/dev/" + name);
     }
-#endif
     return devices;
 }
 
@@ -87,7 +85,6 @@ std::vector<std::string> scanBlockDevices() {
 
 std::vector<PhysicalVolume> detectPhysicalVolumes() {
     std::vector<PhysicalVolume> pvs;
-#ifdef __linux__
     for (const auto& dev : scanBlockDevices()) {
         std::string pv_uuid, vg_name;
         if (!scanForPVLabel(dev, pv_uuid, vg_name)) continue;
@@ -105,7 +102,6 @@ std::vector<PhysicalVolume> detectPhysicalVolumes() {
         }
         pvs.push_back(pv);
     }
-#endif
     return pvs;
 }
 

@@ -80,7 +80,6 @@ bool scanForMDSuperblock(const std::string& path, std::string& array_name) {
 std::vector<RaidArray> detectRaidArrays() {
     std::vector<RaidArray> arrays;
 
-#ifdef __linux__
     // Primary source: /proc/mdstat (real, authoritative for software RAID)
     std::ifstream mdstat("/proc/mdstat");
     std::string line;
@@ -175,7 +174,6 @@ std::vector<RaidArray> detectRaidArrays() {
             }
         }
     }
-#endif
 
     return arrays;
 }
