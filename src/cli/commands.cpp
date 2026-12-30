@@ -581,7 +581,6 @@ int cmdCheck(const std::vector<std::string>& args) {
         return 1;
     }
 
-    std::string err;
     std::shared_ptr<DiskIO> disk;
     disk = DiskIO::openReadOnly(args[0]);
     if (!disk || !disk->isOpen()) {
@@ -645,7 +644,6 @@ int cmdFSInfo(const std::vector<std::string>& args) {
         return 1;
     }
 
-    std::string err;
     std::shared_ptr<DiskIO> disk;
     disk = DiskIO::openReadOnly(args[0]);
     if (!disk || !disk->isOpen()) {
@@ -1294,7 +1292,7 @@ int cmdUndelete(const std::vector<std::string>& args) {
     for (size_t i = 2; i < args.size(); i++) {
         if (args[i] == "--restore" && i + 1 < args.size()) {
             if (!parseU64(args[i + 1], restore_index_arg) || restore_index_arg == 0 ||
-                restore_index_arg > static_cast<uint64_t>(INT_MAX) + 1ULL) {
+                restore_index_arg > static_cast<uint64_t>(INT_MAX)) {
                 std::cerr << "Error: invalid restore index\n";
                 return 1;
             }

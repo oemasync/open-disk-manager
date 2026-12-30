@@ -64,6 +64,14 @@ check "mbr delete p1"     "$OPM" delete "$IMG" 1
 expect_fail "bad size suffix"  "$OPM" create "$IMG" 2048 10Z linux
 expect_fail "unknown fs"       "$OPM" format "$IMG" btrfs 2048 10M
 expect_fail "fs on empty"      "$OPM" check "$IMG" 400000
+# Regression: --restore index above INT_MAX must be rejected before any
+# device access (no int overflow / implementation-defined cast).
+if "$OPM" undelete "$IMG" 2048 --restore 4294967296 >/dev/null 2>&1; then
+    echo "FAIL [undelete restore overflow]: expected error but succeeded"
+    fail=1
+else
+    echo "ok [undelete restore overflow]"
+fi
 
 # --- filesystem conversion (FAT32 -> NTFS, data-preserving) ---
 check "mklabel gpt (convert)"  "$OPM" mklabel "$IMG" gpt

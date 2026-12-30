@@ -489,12 +489,9 @@ Result backupRestore(const std::string& image_path,
     std::vector<uint8_t> bitmap;
     if (r.success()) { bitmap.resize((h.num_blocks + 7) / 8); r = readAll(f, bitmap.data(), bitmap.size(), "bitmap"); }
     // read checksum table
-    std::vector<uint8_t> table;
     if (r.success()) {
-        std::vector<uint8_t> block_table;
-        block_table.resize(h.num_blocks * SHA256_LEN);
-        r = readAll(f, block_table.data(), block_table.size(), "checksum table");
-        table = std::move(block_table);
+        std::vector<uint8_t> table(h.num_blocks * SHA256_LEN);
+        r = readAll(f, table.data(), table.size(), "checksum table");
     }
     if (r.failed()) { std::fclose(f); return r; }
 

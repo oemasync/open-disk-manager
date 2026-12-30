@@ -249,10 +249,10 @@ Result writeFile( std::shared_ptr<DiskIO> disk, uint64_t vol_start,
     size_t off = 0;
     for (uint32_t c : alloc) {
         uint64_t ds = (uint64_t)layout.clusterToSector(c);
-        uint64_t abs_offset = vol_start + ds * layout.bytes_per_sector;
         size_t take = data.size() - off;
         if (take > bpc) take = bpc;
         if (take > 0) {
+            uint64_t abs_offset = vol_start + ds * layout.bytes_per_sector;
             r = disk->write(data.data() + off, abs_offset, take);
             if (r.failed()) return r;
         }
